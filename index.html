@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ライフラインチャートシート</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #FDF9F6;
+      --bg-2: #FAF0EC;
+      --paper: #FFFFFF;
+      --ink: #4A3F3C;
+      --muted: #7E716D;
+      --line: #F0DED8;
+      --line-strong: #E5C9C0;
+      --coral: #E08573;
+      --coral-hover: #C96F5E;
+      --coral-soft: #FBE8E2;
+      --coral-pale: #FFF5F1;
+      --blue: #8FA7C4;
+      --blue-soft: #EAF1F8;
+      --shadow: 0 24px 70px rgba(102, 76, 67, 0.11);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.88) 0 18%, transparent 34%),
+        linear-gradient(135deg, var(--bg) 0%, var(--bg-2) 100%);
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", Meiryo, sans-serif;
+      line-height: 1.6;
+    }
+
+    body { padding: 20px; }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      min-height: 48px;
+      background: linear-gradient(135deg, #E8907C 0%, #DE7A68 100%);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(224, 133, 115, 0.23);
+      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover { filter: brightness(0.96); }
+    button:active { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    [contenteditable="true"]:focus-visible {
+      outline: 3px solid rgba(224, 133, 115, 0.34);
+      outline-offset: 3px;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid rgba(224, 133, 115, 0.12);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .start-card {
+      width: min(720px, 100%);
+      margin: 7vh auto 0;
+      padding: clamp(24px, 5vw, 48px);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: clamp(28px, 6vw, 44px);
+      line-height: 1.18;
+      letter-spacing: 0;
+      font-weight: 700;
+    }
+
+    h2 {
+      margin-bottom: 8px;
+      font-size: clamp(22px, 4vw, 32px);
+      line-height: 1.25;
+      letter-spacing: 0;
+      font-weight: 700;
+    }
+
+    h3 {
+      margin-bottom: 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    h1::after,
+    h2::after,
+    .sheet-title::after {
+      content: "";
+      display: inline-block;
+      width: 34px;
+      height: 10px;
+      margin-left: 10px;
+      vertical-align: 0.08em;
+      background:
+        radial-gradient(circle, var(--coral) 0 4px, transparent 4.5px) 0 50% / 10px 10px no-repeat,
+        radial-gradient(circle, #F0B6A6 0 3px, transparent 3.5px) 12px 50% / 10px 10px no-repeat,
+        radial-gradient(circle, var(--blue) 0 3.5px, transparent 4px) 24px 50% / 10px 10px no-repeat;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: clamp(15px, 2.6vw, 18px);
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin: 18px 0;
+    }
+
+    label {
+      font-weight: 700;
+      color: #5A4A46;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      background: #fff;
+      padding: 13px 14px;
+    }
+
+    textarea {
+      min-height: 126px;
+      resize: vertical;
+    }
+
+    .help {
+      margin: 20px 0;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--coral-pale);
+      color: #65524D;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 22px;
+    }
+
+    .actions.end { justify-content: flex-end; }
+
+    .secondary {
+      background: #F7E6DF;
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    .secondary:hover { background: #F1D7CD; }
+
+    .danger {
+      background: #B87972;
+      color: #fff;
+    }
+
+    .danger:hover { background: #9E635D; }
+
+    .ghost {
+      background: transparent;
+      color: var(--coral-hover);
+      border: 1px solid var(--line-strong);
+      box-shadow: none;
+    }
+
+    .ghost:hover { background: var(--coral-pale); }
+
+    .wizard-card {
+      padding: clamp(18px, 4vw, 34px);
+      margin: 0 auto;
+      max-width: 860px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #F4E3DC;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #F0AD9F, var(--coral));
+      transition: width 0.2s ease;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .score-display {
+      min-height: 96px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+      font-weight: 900;
+      background: var(--coral-soft);
+      color: var(--coral-hover);
+    }
+
+    .score-display.negative {
+      background: var(--blue-soft);
+      color: #657F9F;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #F2E1DA;
+      accent-color: var(--coral);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 7px solid var(--coral);
+      box-shadow: 0 4px 12px rgba(224, 133, 115, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #F2E1DA;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      border: 7px solid var(--coral);
+      box-shadow: 0 4px 12px rgba(224, 133, 115, 0.35);
+      cursor: pointer;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .mini-chart {
+      margin-top: 22px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: #FFFDFC;
+    }
+
+    .mini-chart svg {
+      display: block;
+      width: 100%;
+      height: 150px;
+    }
+
+    .notice {
+      margin: 12px 0 0;
+      color: var(--coral-hover);
+      font-weight: 700;
+    }
+
+    .resume-banner {
+      display: none;
+      width: min(720px, 100%);
+      margin: 0 auto 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 14px 34px rgba(102, 76, 67, 0.08);
+    }
+
+    .resume-banner.show {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .review-card {
+      max-width: 940px;
+    }
+
+    .review-chart-panel {
+      position: sticky;
+      top: 12px;
+      z-index: 1;
+      margin: 0 0 24px;
+      padding: 16px 18px 12px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 16px 44px rgba(102, 76, 67, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .review-chart-panel h3 {
+      color: var(--coral-hover);
+    }
+
+    .review-chart {
+      display: block;
+      width: 100%;
+      height: 280px;
+    }
+
+    .review-guide {
+      margin: -2px 0 18px;
+      color: var(--muted);
+    }
+
+    .sheet-wrap {
+      overflow-x: auto;
+      padding-bottom: 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 18px 0 0;
+    }
+
+    .complete-message {
+      width: min(1123px, 100%);
+      margin: 0 auto 14px;
+      color: var(--ink);
+      font-size: clamp(18px, 3vw, 24px);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .sheet {
+      width: 1123px;
+      min-height: 794px;
+      margin: 0 auto;
+      padding: 28px;
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow);
+      color: var(--ink);
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 6px 12px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .meta b { color: var(--muted); }
+
+    .sheet-main {
+      display: grid;
+      grid-template-columns: 62% 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .chart-panel,
+    .memo-panel,
+    .reflection-panel {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .chart-panel h3,
+    .memo-panel h3,
+    .reflection-panel h3 {
+      margin: 0 0 8px;
+      color: var(--coral-hover);
+      font-size: 15px;
+    }
+
+    .chart-large {
+      width: 100%;
+      height: 430px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .memo-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+
+    .memo-table th,
+    .memo-table td {
+      border: 1px solid var(--line);
+      padding: 6px;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .memo-table th {
+      background: #FFF0EA;
+      color: #5A4A46;
+      text-align: left;
+    }
+
+    .memo-table th:nth-child(1), .memo-table td:nth-child(1) { width: 34px; text-align: center; }
+    .memo-table th:nth-child(2), .memo-table td:nth-child(2) { width: 48px; }
+    .memo-table th:nth-child(3), .memo-table td:nth-child(3) { width: 52px; }
+
+    .editable-cell {
+      min-height: 22px;
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .sheet-reflections {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .reflection-text {
+      min-height: 108px;
+      border-radius: 8px;
+      padding: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #FFFDFC;
+    }
+
+    .empty {
+      fill: var(--muted);
+      font-size: 15px;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .start-card, .wizard-card { border-radius: 16px; }
+      .score-row { grid-template-columns: 1fr; }
+      .actions, .actions.end { flex-direction: column; align-items: stretch; }
+      button { width: 100%; }
+      .resume-banner.show { align-items: stretch; }
+      .resume-banner .actions { margin-top: 0; }
+      .review-card { padding: 14px; }
+      .review-chart-panel {
+        top: 8px;
+        margin-bottom: 14px;
+        padding: 10px 10px 8px;
+        border-radius: 18px;
+      }
+      .review-chart-panel h3 { margin-bottom: 2px; font-size: 14px; }
+      .review-chart { height: 170px; }
+      .review-guide { margin-bottom: 10px; font-size: 14px; }
+      .review-card textarea { min-height: 104px; }
+      .sheet { transform-origin: top left; }
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body {
+        padding: 0;
+        background: #fff;
+      }
+      .app > :not(#complete-screen),
+      .toolbar,
+      .complete-message {
+        display: none !important;
+      }
+      #complete-screen,
+      .sheet-wrap {
+        display: block !important;
+        overflow: visible;
+        padding: 0;
+      }
+      .sheet {
+        width: 100%;
+        min-height: auto;
+        margin: 0;
+        box-shadow: none;
+        border: 0;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div id="resume-banner" class="resume-banner" aria-live="polite">
+      <div>
+        <strong>保存済みの入力があります。</strong><br>
+        <span class="sub">途中から再開するか、新しく始められます。</span>
+      </div>
+      <div class="actions">
+        <button id="resume-btn" type="button">再開する</button>
+        <button id="new-btn" type="button" class="secondary">新規作成</button>
+      </div>
+    </div>
+
+    <section id="start-screen" class="screen active">
+      <div class="card start-card">
+        <h1>ライフラインチャートシート</h1>
+        <p class="sub">経験のアップダウンを振り返り、転機・価値観・学びを見つける</p>
+        <div class="field">
+          <label for="name-input">氏名</label>
+          <input id="name-input" type="text" autocomplete="name" placeholder="例：山田 花子">
+        </div>
+        <div class="field">
+          <label for="date-input">日付</label>
+          <input id="date-input" type="date">
+        </div>
+        <div class="help">
+          年齢ごとの出来事、感情、学びを3件以上入力します。充実度を -100 から +100 で置くと、最後に1枚のシートとしてPDF保存できます。
+        </div>
+        <div class="actions end">
+          <button id="start-btn" type="button">はじめてみる</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="event-screen" class="screen">
+      <div class="card wizard-card">
+        <div class="progress-head">
+          <span id="event-title">1件目の出来事</span>
+          <span id="event-count">目安10件</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="event-progress" class="progress-fill"></div>
+        </div>
+
+        <div class="field">
+          <label for="age-input">年齢（0〜60）</label>
+          <input id="age-input" type="number" min="0" max="60" inputmode="numeric" placeholder="例：18">
+        </div>
+        <div class="field">
+          <label for="event-text">出来事・感情・学び</label>
+          <textarea id="event-text" placeholder="例：浪人。人と関わりたくなかった"></textarea>
+        </div>
+        <div class="field">
+          <label for="score-input">充実度</label>
+          <div class="score-row">
+            <div id="score-display" class="score-display">0</div>
+            <div>
+              <input id="score-input" type="range" min="-100" max="100" step="1" value="0">
+              <div class="range-labels">
+                <span>-100</span>
+                <span>0</span>
+                <span>+100</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-chart">
+          <h3>ここまでのチャート</h3>
+          <svg id="mini-chart" viewBox="0 0 640 150" role="img" aria-label="ここまでのチャート"></svg>
+        </div>
+        <p id="finish-notice" class="notice"></p>
+        <div class="actions">
+          <button id="back-event-btn" type="button" class="secondary">← 戻る</button>
+          <button id="next-event-btn" type="button">＋ 次の出来事へ</button>
+          <button id="finish-events-btn" type="button" class="ghost">入力を終える</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="review-screen" class="screen">
+      <div class="card wizard-card review-card">
+        <div class="review-chart-panel" aria-label="振り返り用ライフラインチャート">
+          <h3>あなたのライフラインチャート</h3>
+          <svg id="review-chart" class="review-chart" viewBox="0 0 650 300" role="img" aria-label="振り返り用の年齢と充実度のチャート"></svg>
+        </div>
+        <div class="progress-head">
+          <span id="review-step">振り返り 1/3</span>
+          <span>スキップ可</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="review-progress" class="progress-fill"></div>
+        </div>
+        <h2 id="review-title"></h2>
+        <p id="review-prompt" class="sub"></p>
+        <p class="review-guide">チャートの山と谷を眺めながら、ゆっくり考えてみましょう。</p>
+        <div class="field">
+          <label id="review-label" for="review-text">回答</label>
+          <textarea id="review-text"></textarea>
+        </div>
+        <div class="actions">
+          <button id="review-back-btn" type="button" class="secondary">← 戻る</button>
+          <button id="review-skip-btn" type="button" class="ghost">スキップ</button>
+          <button id="review-next-btn" type="button">次へ</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="complete-screen" class="screen">
+      <p class="complete-message">おつかれさまでした🌸 あなたのライフラインチャートが完成しました</p>
+      <div class="sheet-wrap">
+        <article id="sheet" class="sheet" aria-label="完成したライフラインチャートシート">
+          <header class="sheet-header">
+            <h2 class="sheet-title">ライフラインチャートシート</h2>
+            <div class="meta">
+              <b>氏名</b><span id="sheet-name" contenteditable="true"></span>
+              <b>日付</b><span id="sheet-date" contenteditable="true"></span>
+            </div>
+          </header>
+          <div class="sheet-main">
+            <section class="chart-panel">
+              <h3>ライフラインチャート</h3>
+              <svg id="large-chart" class="chart-large" viewBox="0 0 650 430" role="img" aria-label="年齢と充実度のチャート"></svg>
+            </section>
+            <section class="memo-panel">
+              <h3>山・谷メモ</h3>
+              <table class="memo-table">
+                <thead>
+                  <tr><th>No.</th><th>年齢</th><th>数値</th><th>出来事・感情・学び</th></tr>
+                </thead>
+                <tbody id="memo-body"></tbody>
+              </table>
+            </section>
+          </div>
+          <div class="sheet-reflections">
+            <section class="reflection-panel">
+              <h3>共通点</h3>
+              <div id="sheet-ref-0" class="reflection-text" contenteditable="true"></div>
+            </section>
+            <section class="reflection-panel">
+              <h3>価値観</h3>
+              <div id="sheet-ref-1" class="reflection-text" contenteditable="true"></div>
+            </section>
+            <section class="reflection-panel">
+              <h3>これから活かしたいこと</h3>
+              <div id="sheet-ref-2" class="reflection-text" contenteditable="true"></div>
+            </section>
+          </div>
+        </article>
+      </div>
+      <div class="toolbar">
+        <button id="pdf-btn" type="button">PDFをダウンロード</button>
+        <button id="add-event-btn" type="button" class="secondary">出来事を追加</button>
+        <button id="reset-btn" type="button" class="danger">最初からやり直す</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "lifelineChartSheet:v1";
+      const today = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+      const svgNS = "http://www.w3.org/2000/svg";
+
+      const reviewQuestions = [
+        {
+          title: "Q1 見えてきた共通点",
+          prompt: "どんな時に上がり、どんな時に下がる？",
+          label: "共通点"
+        },
+        {
+          title: "Q2 大切にしていた価値観",
+          prompt: "自分が重視していたこと・譲れないこと",
+          label: "価値観"
+        },
+        {
+          title: "Q3 これから活かしたいこと",
+          prompt: "仕事・学び・行動にどうつなげる？",
+          label: "これから活かしたいこと"
+        }
+      ];
+
+      const state = {
+        name: "",
+        date: today(),
+        events: [],
+        currentEvent: 0,
+        reviewIndex: 0,
+        reflections: ["", "", ""],
+        screen: "start"
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        resumeBanner: $("resume-banner"),
+        resumeBtn: $("resume-btn"),
+        newBtn: $("new-btn"),
+        screens: {
+          start: $("start-screen"),
+          event: $("event-screen"),
+          review: $("review-screen"),
+          complete: $("complete-screen")
+        },
+        name: $("name-input"),
+        date: $("date-input"),
+        startBtn: $("start-btn"),
+        eventTitle: $("event-title"),
+        eventCount: $("event-count"),
+        eventProgress: $("event-progress"),
+        age: $("age-input"),
+        eventText: $("event-text"),
+        score: $("score-input"),
+        scoreDisplay: $("score-display"),
+        miniChart: $("mini-chart"),
+        finishNotice: $("finish-notice"),
+        backEvent: $("back-event-btn"),
+        nextEvent: $("next-event-btn"),
+        finishEvents: $("finish-events-btn"),
+        reviewStep: $("review-step"),
+        reviewProgress: $("review-progress"),
+        reviewChart: $("review-chart"),
+        reviewTitle: $("review-title"),
+        reviewPrompt: $("review-prompt"),
+        reviewLabel: $("review-label"),
+        reviewText: $("review-text"),
+        reviewBack: $("review-back-btn"),
+        reviewSkip: $("review-skip-btn"),
+        reviewNext: $("review-next-btn"),
+        sheet: $("sheet"),
+        sheetName: $("sheet-name"),
+        sheetDate: $("sheet-date"),
+        largeChart: $("large-chart"),
+        memoBody: $("memo-body"),
+        sheetRefs: [$("sheet-ref-0"), $("sheet-ref-1"), $("sheet-ref-2")],
+        pdf: $("pdf-btn"),
+        addEvent: $("add-event-btn"),
+        reset: $("reset-btn")
+      };
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.events)) return null;
+          return parsed;
+        } catch {
+          return null;
+        }
+      }
+
+      function applySaved(saved) {
+        Object.assign(state, {
+          name: saved.name || "",
+          date: saved.date || today(),
+          events: Array.isArray(saved.events) ? saved.events.map(normalizeEvent) : [],
+          currentEvent: Number.isInteger(saved.currentEvent) ? saved.currentEvent : 0,
+          reviewIndex: Number.isInteger(saved.reviewIndex) ? saved.reviewIndex : 0,
+          reflections: Array.isArray(saved.reflections) ? [0, 1, 2].map((i) => saved.reflections[i] || "") : ["", "", ""],
+          screen: ["start", "event", "review", "complete"].includes(saved.screen) ? saved.screen : "start"
+        });
+      }
+
+      function normalizeEvent(event) {
+        return {
+          age: clamp(Number(event.age) || 0, 0, 60),
+          text: event.text || "",
+          score: clamp(Number(event.score) || 0, -100, 100)
+        };
+      }
+
+      function resetState() {
+        state.name = "";
+        state.date = today();
+        state.events = [];
+        state.currentEvent = 0;
+        state.reviewIndex = 0;
+        state.reflections = ["", "", ""];
+        state.screen = "start";
+        localStorage.removeItem(STORAGE_KEY);
+        hydrateStart();
+        showScreen("start");
+      }
+
+      function showScreen(name) {
+        state.screen = name;
+        Object.entries(els.screens).forEach(([key, el]) => {
+          el.classList.toggle("active", key === name);
+        });
+        if (name === "event") hydrateEvent();
+        if (name === "review") hydrateReview();
+        if (name === "complete") hydrateSheet();
+        save();
+      }
+
+      function hydrateStart() {
+        els.name.value = state.name;
+        els.date.value = state.date || today();
+      }
+
+      function commitStart() {
+        state.name = els.name.value.trim();
+        state.date = els.date.value || today();
+      }
+
+      function blankEvent() {
+        return { age: "", text: "", score: 0 };
+      }
+
+      function eventAt(index) {
+        if (!state.events[index]) state.events[index] = blankEvent();
+        return state.events[index];
+      }
+
+      function commitEvent() {
+        const item = eventAt(state.currentEvent);
+        item.age = els.age.value === "" ? "" : clamp(Number(els.age.value), 0, 60);
+        item.text = els.eventText.value.trim();
+        item.score = clamp(Number(els.score.value), -100, 100);
+        removeTrailingEmptyDrafts();
+        save();
+      }
+
+      function isCompleteEvent(item) {
+        return item && item.age !== "" && item.text.trim() !== "";
+      }
+
+      function completedEvents() {
+        return state.events.filter(isCompleteEvent).map(normalizeEvent);
+      }
+
+      function removeTrailingEmptyDrafts() {
+        while (state.events.length > 0) {
+          const last = state.events[state.events.length - 1];
+          const isLastCurrent = state.events.length - 1 === state.currentEvent;
+          const empty = !last || (last.age === "" && last.text.trim() === "" && Number(last.score) === 0);
+          if (!empty || isLastCurrent) break;
+          state.events.pop();
+        }
+      }
+
+      function hydrateEvent() {
+        const item = eventAt(state.currentEvent);
+        els.eventTitle.textContent = `${state.currentEvent + 1}件目の出来事`;
+        els.eventCount.textContent = `入力済み ${completedEvents().length}件 / 目安10件`;
+        els.eventProgress.style.width = `${clamp(((state.currentEvent + 1) / 10) * 100, 10, 100)}%`;
+        els.age.value = item.age;
+        els.eventText.value = item.text;
+        els.score.value = item.score;
+        updateScoreDisplay();
+        els.backEvent.disabled = state.currentEvent === 0;
+        updateFinishState();
+        drawMiniChart();
+      }
+
+      function updateScoreDisplay() {
+        const value = Number(els.score.value);
+        els.scoreDisplay.textContent = value > 0 ? `+${value}` : `${value}`;
+        els.scoreDisplay.classList.toggle("negative", value < 0);
+        els.score.style.accentColor = value < 0 ? "#8FA7C4" : "#E08573";
+      }
+
+      function updateFinishState() {
+        const count = completedEvents().length;
+        els.finishEvents.disabled = count < 3;
+        els.finishNotice.textContent = count < 3 ? `入力を終えるには、あと${3 - count}件の出来事が必要です。` : "";
+      }
+
+      function commitReview() {
+        state.reflections[state.reviewIndex] = els.reviewText.value.trim();
+        save();
+      }
+
+      function hydrateReview() {
+        const q = reviewQuestions[state.reviewIndex];
+        els.reviewStep.textContent = `振り返り ${state.reviewIndex + 1}/3`;
+        els.reviewProgress.style.width = `${((state.reviewIndex + 1) / 3) * 100}%`;
+        els.reviewTitle.textContent = q.title;
+        els.reviewPrompt.textContent = q.prompt;
+        els.reviewLabel.textContent = q.label;
+        els.reviewText.value = state.reflections[state.reviewIndex] || "";
+        els.reviewBack.textContent = state.reviewIndex === 0 ? "← 出来事へ戻る" : "← 戻る";
+        els.reviewNext.textContent = state.reviewIndex === 2 ? "完成画面へ" : "次へ";
+        drawReviewChart();
+      }
+
+      function sortedEvents() {
+        return completedEvents()
+          .map((event, originalIndex) => ({ ...event, originalIndex }))
+          .sort((a, b) => a.age - b.age || a.originalIndex - b.originalIndex);
+      }
+
+      function clearSvg(svg) {
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+      }
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(svgNS, tag);
+        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+        return el;
+      }
+
+      function drawMiniChart() {
+        commitEventSilent();
+        const svg = els.miniChart;
+        clearSvg(svg);
+        const width = 640;
+        const height = 150;
+        const pad = { left: 28, right: 18, top: 14, bottom: 24 };
+        svg.appendChild(svgEl("line", { x1: pad.left, y1: yForScore(0, height, pad), x2: width - pad.right, y2: yForScore(0, height, pad), stroke: "#E5C9C0", "stroke-width": 2 }));
+        const points = sortedEvents();
+        if (!points.length) {
+          const text = svgEl("text", { x: width / 2, y: height / 2, "text-anchor": "middle", class: "empty" });
+          text.textContent = "入力するとチャートが表示されます";
+          svg.appendChild(text);
+          return;
+        }
+        const scale = buildScale(points, width, height, pad);
+        const coords = points.map((p) => ({ x: scale.x(p.age), y: scale.y(p.score), score: p.score }));
+        drawArea(svg, coords, height - pad.bottom);
+        drawPolyline(svg, coords, false);
+        coords.forEach((p) => {
+          svg.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 5, fill: p.score < 0 ? "var(--blue)" : "var(--coral)" }));
+        });
+      }
+
+      function commitEventSilent() {
+        if (!els.screens.event.classList.contains("active")) return;
+        const item = eventAt(state.currentEvent);
+        item.age = els.age.value === "" ? "" : clamp(Number(els.age.value), 0, 60);
+        item.text = els.eventText.value.trim();
+        item.score = clamp(Number(els.score.value), -100, 100);
+        updateFinishState();
+      }
+
+      function yForScore(score, height, pad) {
+        return pad.top + ((100 - score) / 200) * (height - pad.top - pad.bottom);
+      }
+
+      function buildScale(points, width, height, pad) {
+        const ages = points.map((p) => p.age);
+        const minAge = Math.max(0, Math.min(...ages) - 2);
+        const maxAge = Math.min(60, Math.max(...ages) + 2);
+        const span = Math.max(1, maxAge - minAge);
+        return {
+          minAge,
+          maxAge,
+          x: (age) => pad.left + ((age - minAge) / span) * (width - pad.left - pad.right),
+          y: (score) => yForScore(score, height, pad),
+          scoreFromY: (y) => clamp(Math.round(100 - ((y - pad.top) / (height - pad.top - pad.bottom)) * 200), -100, 100)
+        };
+      }
+
+      function drawPolyline(svg, coords, smooth) {
+        if (!coords.length) return;
+        if (coords.length === 1) return;
+        const path = svgEl("path", {
+          d: smooth ? catmullRomPath(coords) : `M ${coords.map((p) => `${p.x} ${p.y}`).join(" L ")}`,
+          fill: "none",
+          stroke: "var(--coral)",
+          "stroke-width": smooth ? 4 : 3,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+        svg.appendChild(path);
+      }
+
+      function drawArea(svg, coords, baselineY) {
+        if (coords.length < 2) return;
+        const gradientId = `chart-fill-${svg.id || "lifeline"}`;
+        const defs = svgEl("defs");
+        const gradient = svgEl("linearGradient", { id: gradientId, x1: "0", y1: "0", x2: "0", y2: "1" });
+        gradient.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#E08573", "stop-opacity": "0.15" }));
+        gradient.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#E08573", "stop-opacity": "0.05" }));
+        defs.appendChild(gradient);
+        svg.appendChild(defs);
+        const line = catmullRomPath(coords);
+        const areaPath = `${line} L ${coords[coords.length - 1].x} ${baselineY} L ${coords[0].x} ${baselineY} Z`;
+        svg.appendChild(svgEl("path", {
+          d: areaPath,
+          fill: `url(#${gradientId})`,
+          stroke: "none"
+        }));
+      }
+
+      function catmullRomPath(points) {
+        if (points.length < 2) return "";
+        let d = `M ${points[0].x} ${points[0].y}`;
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[i - 1] || points[i];
+          const p1 = points[i];
+          const p2 = points[i + 1];
+          const p3 = points[i + 2] || p2;
+          const c1x = p1.x + (p2.x - p0.x) / 6;
+          const c1y = p1.y + (p2.y - p0.y) / 6;
+          const c2x = p2.x - (p3.x - p1.x) / 6;
+          const c2y = p2.y - (p3.y - p1.y) / 6;
+          d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+        }
+        return d;
+      }
+
+      function hydrateSheet() {
+        removeTrailingEmptyDrafts();
+        els.sheetName.textContent = state.name || "未入力";
+        els.sheetDate.textContent = state.date || today();
+        els.sheetRefs.forEach((el, index) => {
+          el.textContent = state.reflections[index] || "";
+        });
+        drawLargeChart();
+        renderMemoTable();
+      }
+
+      function drawReviewChart() {
+        drawChart(els.reviewChart, {
+          width: 650,
+          height: 300,
+          pad: { left: 48, right: 24, top: 18, bottom: 38 },
+          pointRadius: 7,
+          labelOffset: 12,
+          interactive: false,
+          emptyText: "出来事を入力するとチャートが表示されます"
+        });
+      }
+
+      function drawLargeChart() {
+        drawChart(els.largeChart, {
+          width: 650,
+          height: 430,
+          pad: { left: 52, right: 24, top: 20, bottom: 44 },
+          pointRadius: 8,
+          labelOffset: 14,
+          interactive: true,
+          emptyText: "出来事がありません"
+        });
+      }
+
+      function drawChart(svg, options) {
+        clearSvg(svg);
+        const { width, height, pad, pointRadius, labelOffset, interactive, emptyText } = options;
+        const points = sortedEvents();
+        const scale = buildScale(points.length ? points : [{ age: 0, score: 0 }], width, height, pad);
+
+        [-100, -50, 0, 50, 100].forEach((score) => {
+          const y = scale.y(score);
+          svg.appendChild(svgEl("line", {
+            x1: pad.left,
+            y1: y,
+            x2: width - pad.right,
+            y2: y,
+            stroke: score === 0 ? "#D9B4AA" : "#F3E4DF",
+            "stroke-width": score === 0 ? 2.5 : 1
+          }));
+          const label = svgEl("text", { x: 8, y: y + 4, fill: "#7E716D", "font-size": 12 });
+          label.textContent = score > 0 ? `+${score}` : `${score}`;
+          svg.appendChild(label);
+        });
+
+        const startTick = Math.floor(scale.minAge / 5) * 5;
+        for (let age = startTick; age <= scale.maxAge + 0.01; age += 5) {
+          if (age < scale.minAge) continue;
+          const x = scale.x(age);
+          svg.appendChild(svgEl("line", { x1: x, y1: pad.top, x2: x, y2: height - pad.bottom, stroke: "#F7EDE9", "stroke-width": 1 }));
+          const label = svgEl("text", { x, y: height - 16, fill: "#7E716D", "font-size": 12, "text-anchor": "middle" });
+          label.textContent = `${age}歳`;
+          svg.appendChild(label);
+        }
+
+        svg.appendChild(svgEl("line", { x1: pad.left, y1: pad.top, x2: pad.left, y2: height - pad.bottom, stroke: "#E5C9C0", "stroke-width": 1.5 }));
+        svg.appendChild(svgEl("line", { x1: pad.left, y1: height - pad.bottom, x2: width - pad.right, y2: height - pad.bottom, stroke: "#E5C9C0", "stroke-width": 1.5 }));
+
+        if (!points.length) {
+          const text = svgEl("text", { x: width / 2, y: height / 2, "text-anchor": "middle", class: "empty" });
+          text.textContent = emptyText;
+          svg.appendChild(text);
+          return;
+        }
+
+        const coords = points.map((p) => ({ ...p, x: scale.x(p.age), y: scale.y(p.score) }));
+        drawArea(svg, coords, height - pad.bottom);
+        drawPolyline(svg, coords, true);
+        coords.forEach((p) => {
+          const group = svgEl("g", interactive ? { role: "button", tabindex: "0", "aria-label": `${p.age}歳 充実度${p.score}` } : { "aria-label": `${p.age}歳 充実度${p.score}` });
+          const circle = svgEl("circle", {
+            cx: p.x,
+            cy: p.y,
+            r: pointRadius,
+            fill: p.score < 0 ? "var(--blue)" : "var(--coral)",
+            stroke: "#fff",
+            "stroke-width": 3,
+            cursor: interactive ? "grab" : "default"
+          });
+          const ageLabel = svgEl("text", {
+            x: p.x,
+            y: p.y - labelOffset,
+            "text-anchor": "middle",
+            fill: "#4A3F3C",
+            "font-size": 12,
+            "font-weight": 700
+          });
+          ageLabel.textContent = `${p.age}歳`;
+          group.appendChild(circle);
+          group.appendChild(ageLabel);
+          if (interactive) {
+            group.addEventListener("pointerdown", (event) => startDrag(event, p.originalIndex, scale));
+            group.addEventListener("keydown", (event) => {
+              if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+              event.preventDefault();
+              const target = state.events[p.originalIndex];
+              const delta = event.key === "ArrowUp" ? 5 : -5;
+              target.score = clamp(Number(target.score) + delta, -100, 100);
+              save();
+              hydrateSheet();
+            });
+          }
+          svg.appendChild(group);
+        });
+      }
+
+      function startDrag(event, originalIndex, scale) {
+        event.preventDefault();
+        const svg = els.largeChart;
+        svg.setPointerCapture(event.pointerId);
+        const move = (moveEvent) => {
+          const pt = svg.createSVGPoint();
+          pt.x = moveEvent.clientX;
+          pt.y = moveEvent.clientY;
+          const local = pt.matrixTransform(svg.getScreenCTM().inverse());
+          state.events[originalIndex].score = scale.scoreFromY(local.y);
+          save();
+          hydrateSheet();
+        };
+        const up = (upEvent) => {
+          svg.releasePointerCapture(upEvent.pointerId);
+          svg.removeEventListener("pointermove", move);
+          svg.removeEventListener("pointerup", up);
+          svg.removeEventListener("pointercancel", up);
+        };
+        svg.addEventListener("pointermove", move);
+        svg.addEventListener("pointerup", up);
+        svg.addEventListener("pointercancel", up);
+      }
+
+      function renderMemoTable() {
+        els.memoBody.innerHTML = "";
+        sortedEvents().forEach((event, index) => {
+          const tr = document.createElement("tr");
+          tr.appendChild(cell(`${index + 1}`));
+          tr.appendChild(editCell(event.age, (value) => updateEventField(event.originalIndex, "age", clamp(Number(value) || 0, 0, 60))));
+          tr.appendChild(editCell(event.score, (value) => updateEventField(event.originalIndex, "score", clamp(Number(value) || 0, -100, 100))));
+          tr.appendChild(editCell(event.text, (value) => updateEventField(event.originalIndex, "text", value.trim())));
+          els.memoBody.appendChild(tr);
+        });
+      }
+
+      function cell(text) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        return td;
+      }
+
+      function editCell(text, onCommit) {
+        const td = document.createElement("td");
+        const div = document.createElement("div");
+        div.className = "editable-cell";
+        div.contentEditable = "true";
+        div.textContent = text;
+        div.addEventListener("blur", () => onCommit(div.textContent));
+        div.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            div.blur();
+          }
+        });
+        td.appendChild(div);
+        return td;
+      }
+
+      function updateEventField(index, field, value) {
+        state.events[index][field] = value;
+        save();
+        hydrateSheet();
+      }
+
+      async function downloadPdf() {
+        syncSheetEdits();
+        save();
+        const html2canvasReady = typeof window.html2canvas === "function";
+        const jsPdfReady = window.jspdf && window.jspdf.jsPDF;
+        if (!html2canvasReady || !jsPdfReady) {
+          window.print();
+          return;
+        }
+        els.pdf.disabled = true;
+        const originalText = els.pdf.textContent;
+        els.pdf.textContent = "PDF作成中...";
+        try {
+          const canvas = await window.html2canvas(els.sheet, {
+            scale: 2,
+            backgroundColor: "#FFFFFF",
+            useCORS: true
+          });
+          const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+          const pageWidth = 297;
+          const pageHeight = 210;
+          const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+          const imgWidth = canvas.width * ratio;
+          const imgHeight = canvas.height * ratio;
+          const x = (pageWidth - imgWidth) / 2;
+          const y = (pageHeight - imgHeight) / 2;
+          pdf.addImage(canvas.toDataURL("image/png"), "PNG", x, y, imgWidth, imgHeight);
+          pdf.save(`ライフラインチャート_${safeFileName(state.name || "未入力")}_${state.date || today()}.pdf`);
+        } catch {
+          window.print();
+        } finally {
+          els.pdf.disabled = false;
+          els.pdf.textContent = originalText;
+        }
+      }
+
+      function safeFileName(value) {
+        return value.replace(/[\\/:*?"<>|]/g, "_").trim() || "未入力";
+      }
+
+      function syncSheetEdits() {
+        state.name = els.sheetName.textContent.trim();
+        state.date = els.sheetDate.textContent.trim();
+        els.sheetRefs.forEach((el, index) => {
+          state.reflections[index] = el.textContent.trim();
+        });
+      }
+
+      els.name.addEventListener("input", () => { state.name = els.name.value; save(); });
+      els.date.addEventListener("input", () => { state.date = els.date.value; save(); });
+      els.startBtn.addEventListener("click", () => {
+        commitStart();
+        state.currentEvent = Math.min(state.currentEvent, state.events.length);
+        showScreen("event");
+      });
+      [els.age, els.eventText].forEach((el) => {
+        el.addEventListener("input", () => {
+          commitEventSilent();
+          save();
+          drawMiniChart();
+        });
+      });
+      els.score.addEventListener("input", () => {
+        updateScoreDisplay();
+        commitEventSilent();
+        save();
+        drawMiniChart();
+      });
+      els.backEvent.addEventListener("click", () => {
+        commitEvent();
+        if (state.currentEvent > 0) state.currentEvent -= 1;
+        hydrateEvent();
+      });
+      els.nextEvent.addEventListener("click", () => {
+        commitEvent();
+        state.currentEvent += 1;
+        hydrateEvent();
+        els.age.focus();
+      });
+      els.finishEvents.addEventListener("click", () => {
+        commitEvent();
+        if (completedEvents().length < 3) {
+          hydrateEvent();
+          return;
+        }
+        state.events = completedEvents();
+        state.currentEvent = state.events.length - 1;
+        state.reviewIndex = 0;
+        showScreen("review");
+      });
+      els.reviewBack.addEventListener("click", () => {
+        commitReview();
+        if (state.reviewIndex === 0) {
+          showScreen("event");
+        } else {
+          state.reviewIndex -= 1;
+          hydrateReview();
+        }
+      });
+      els.reviewSkip.addEventListener("click", () => {
+        els.reviewText.value = "";
+        els.reviewNext.click();
+      });
+      els.reviewNext.addEventListener("click", () => {
+        commitReview();
+        if (state.reviewIndex < 2) {
+          state.reviewIndex += 1;
+          hydrateReview();
+        } else {
+          showScreen("complete");
+        }
+      });
+      els.sheetName.addEventListener("blur", () => { syncSheetEdits(); save(); });
+      els.sheetDate.addEventListener("blur", () => { syncSheetEdits(); save(); });
+      els.sheetRefs.forEach((el) => el.addEventListener("blur", () => { syncSheetEdits(); save(); }));
+      els.pdf.addEventListener("click", downloadPdf);
+      els.addEvent.addEventListener("click", () => {
+        syncSheetEdits();
+        state.events.push(blankEvent());
+        state.currentEvent = state.events.length - 1;
+        showScreen("event");
+      });
+      els.reset.addEventListener("click", () => {
+        if (confirm("入力内容をすべて削除して最初からやり直しますか？")) resetState();
+      });
+      els.resumeBtn.addEventListener("click", () => {
+        els.resumeBanner.classList.remove("show");
+        hydrateStart();
+        showScreen(state.screen || "start");
+      });
+      els.newBtn.addEventListener("click", () => {
+        els.resumeBanner.classList.remove("show");
+        resetState();
+      });
+
+      const saved = loadSaved();
+      if (saved && (saved.name || saved.events.length || saved.reflections.some(Boolean))) {
+        applySaved(saved);
+        els.resumeBanner.classList.add("show");
+      } else {
+        hydrateStart();
+        save();
+      }
+    })();
+  </script>
+</body>
+</html>
