@@ -90,7 +90,7 @@
     }
 
     .start-card {
-      width: min(720px, 100%);
+      width: min(980px, 100%);
       margin: 7vh auto 0;
       padding: clamp(24px, 5vw, 48px);
     }
@@ -327,23 +327,104 @@
       font-weight: 700;
     }
 
-    .resume-banner {
-      display: none;
-      width: min(720px, 100%);
-      margin: 0 auto 16px;
-      padding: 14px 16px;
-      border: 1px solid var(--line-strong);
-      border-radius: 20px;
-      background: #fff;
-      box-shadow: 0 14px 34px rgba(102, 76, 67, 0.08);
+    .top-return {
+      display: flex;
+      width: min(940px, 100%);
+      margin: 0 auto 12px;
+      justify-content: flex-start;
     }
 
-    .resume-banner.show {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 10px;
+    .top-return.complete {
+      width: min(1123px, 100%);
+    }
+
+    .top-return button {
+      min-height: 42px;
+      padding: 9px 14px;
+      font-size: 14px;
+    }
+
+    .sample-sheet {
+      margin-top: 28px;
+      padding: 18px;
+      border: 1px solid #F1D4CA;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #FFF8F5 0%, #FFFFFF 100%);
+    }
+
+    .sample-label {
+      display: inline-flex;
       align-items: center;
+      margin-bottom: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: #49627E;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .sample-sheet h2 {
+      margin-bottom: 4px;
+      font-size: clamp(20px, 3.2vw, 26px);
+    }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 0.95fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+
+    .sample-panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .sample-chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 190px;
+    }
+
+    .sample-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+
+    .sample-table th,
+    .sample-table td {
+      border: 1px solid var(--line);
+      padding: 7px;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .sample-table th {
+      background: #FFF0EA;
+      color: #5A4A46;
+      text-align: left;
+    }
+
+    .sample-table th:nth-child(1), .sample-table td:nth-child(1) { width: 52px; text-align: center; }
+    .sample-table th:nth-child(2), .sample-table td:nth-child(2) { width: 58px; text-align: center; }
+
+    .sample-reflections {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .sample-reflections p {
+      margin-bottom: 0;
+      font-size: 13px;
     }
 
     .review-card {
@@ -526,8 +607,11 @@
       .score-row { grid-template-columns: 1fr; }
       .actions, .actions.end { flex-direction: column; align-items: stretch; }
       button { width: 100%; }
-      .resume-banner.show { align-items: stretch; }
-      .resume-banner .actions { margin-top: 0; }
+      .top-return { margin-bottom: 10px; }
+      .sample-sheet { padding: 14px; border-radius: 18px; }
+      .sample-grid,
+      .sample-reflections { grid-template-columns: 1fr; }
+      .sample-table { font-size: 11px; }
       .review-card { padding: 14px; }
       .review-chart-panel {
         top: 8px;
@@ -572,17 +656,6 @@
 </head>
 <body>
   <main class="app">
-    <div id="resume-banner" class="resume-banner" aria-live="polite">
-      <div>
-        <strong>保存済みの入力があります。</strong><br>
-        <span class="sub">途中から再開するか、新しく始められます。</span>
-      </div>
-      <div class="actions">
-        <button id="resume-btn" type="button">再開する</button>
-        <button id="new-btn" type="button" class="secondary">新規作成</button>
-      </div>
-    </div>
-
     <section id="start-screen" class="screen active">
       <div class="card start-card">
         <h1>ライフラインチャートシート</h1>
@@ -596,15 +669,81 @@
           <input id="date-input" type="date">
         </div>
         <div class="help">
-          年齢ごとの出来事、感情、学びを3件以上入力します。充実度を -100 から +100 で置くと、最後に1枚のシートとしてPDF保存できます。
+          年齢ごとの出来事、感情、学びを3件以上入力します。充実度を -100 から +100 で置くと、最後に1枚のシートとしてPDF保存できます。入力内容はこの端末のブラウザ内にのみ一時保存され、タブを閉じると消えます。
         </div>
         <div class="actions end">
           <button id="start-btn" type="button">はじめてみる</button>
         </div>
+
+        <section id="sample-sheet" class="sample-sheet" aria-label="ライフラインチャートの見本">
+          <span id="sample-label" class="sample-label">見本</span>
+          <h2>見本：こんなシートができあがります</h2>
+          <p class="sub">出来事・そのときの感情・学びをセットで書くのがコツです</p>
+          <div class="sample-grid">
+            <section id="sample-chart-panel" class="sample-panel">
+              <h3>ライフラインチャート（みさき・27歳）</h3>
+              <svg id="sample-chart" class="sample-chart" viewBox="0 0 650 300" role="img" aria-label="架空人物みさきの見本チャート">
+                <line x1="48" y1="18" x2="48" y2="262" stroke="#E5C9C0" stroke-width="1.5"></line>
+                <line x1="48" y1="262" x2="626" y2="262" stroke="#E5C9C0" stroke-width="1.5"></line>
+                <line x1="48" y1="262" x2="626" y2="262" stroke="#F3E4DF" stroke-width="1"></line>
+                <line x1="48" y1="201" x2="626" y2="201" stroke="#F3E4DF" stroke-width="1"></line>
+                <line x1="48" y1="140" x2="626" y2="140" stroke="#D9B4AA" stroke-width="2.5"></line>
+                <line x1="48" y1="79" x2="626" y2="79" stroke="#F3E4DF" stroke-width="1"></line>
+                <line x1="48" y1="18" x2="626" y2="18" stroke="#F3E4DF" stroke-width="1"></line>
+                <text x="8" y="266" fill="#7E716D" font-size="12">-100</text>
+                <text x="14" y="205" fill="#7E716D" font-size="12">-50</text>
+                <text x="28" y="144" fill="#7E716D" font-size="12">0</text>
+                <text x="14" y="83" fill="#7E716D" font-size="12">+50</text>
+                <text x="8" y="22" fill="#7E716D" font-size="12">+100</text>
+                <path d="M 80 103 C 116 127, 151 189, 187 213 C 226 239, 265 66, 304 55 C 343 44, 381 127, 420 152 C 459 177, 497 54, 536 43 C 558 37, 581 58, 604 79 L 604 262 L 80 262 Z" fill="#E08573" opacity="0.10"></path>
+                <path d="M 80 103 C 116 127, 151 189, 187 213 C 226 239, 265 66, 304 55 C 343 44, 381 127, 420 152 C 459 177, 497 54, 536 43 C 558 37, 581 58, 604 79" fill="none" stroke="#E08573" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+                <g><circle cx="80" cy="103" r="7" fill="#E08573" stroke="#fff" stroke-width="3"></circle><text x="80" y="87" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">12歳</text></g>
+                <g><circle cx="187" cy="213" r="7" fill="#8FA7C4" stroke="#fff" stroke-width="3"></circle><text x="187" y="197" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">16歳</text></g>
+                <g><circle cx="304" cy="55" r="7" fill="#E08573" stroke="#fff" stroke-width="3"></circle><text x="304" y="39" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">20歳</text></g>
+                <g><circle cx="420" cy="152" r="7" fill="#8FA7C4" stroke="#fff" stroke-width="3"></circle><text x="420" y="136" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">23歳</text></g>
+                <g><circle cx="536" cy="43" r="7" fill="#E08573" stroke="#fff" stroke-width="3"></circle><text x="536" y="27" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">25歳</text></g>
+                <g><circle cx="604" cy="79" r="7" fill="#E08573" stroke="#fff" stroke-width="3"></circle><text x="604" y="63" text-anchor="middle" fill="#4A3F3C" font-size="12" font-weight="700">27歳</text></g>
+              </svg>
+            </section>
+            <section id="sample-memo-panel" class="sample-panel">
+              <h3>山・谷メモ</h3>
+              <table id="sample-memo-table" class="sample-table">
+                <thead>
+                  <tr><th>年齢</th><th>数値</th><th>出来事・感情・学び</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>12歳</td><td>+30</td><td>小学校の合唱発表で伴奏を任され、放課後に何度も練習した（出来事）。緊張したけれど、みんなの歌を支えられて誇らしかった（感情）。準備を積み重ねると不安が力に変わると知った（学び）。</td></tr>
+                  <tr><td>16歳</td><td>-60</td><td>高校受験に失敗して第二志望へ進学した（出来事）。悔しくて、しばらく自分に自信が持てなかった（感情）。環境のせいにせず、自分がどう動くかを選ぶことが大事だと気づいた（学び）。</td></tr>
+                  <tr><td>20歳</td><td>+70</td><td>大学のゼミで地域イベントの企画を任され、仲間と役割分担してやり切った（出来事）。信頼されている感覚があり、毎週の準備が楽しみだった（感情）。人と協力して形にする場面で自分の力が出やすいと分かった（学び）。</td></tr>
+                  <tr><td>23歳</td><td>-10</td><td>新卒で入った会社の仕事量が多く、相談できずに抱え込んだ（出来事）。期待に応えたい一方で、疲れと焦りで視野が狭くなった（感情）。早めに状況を共有し、助けを求めることも責任の一部だと学んだ（学び）。</td></tr>
+                  <tr><td>25歳</td><td>+80</td><td>社内プロジェクトでお客様向け説明会を担当し、参加者から分かりやすいと声をかけられた（出来事）。自分の工夫が届いた実感があり、心から嬉しかった（感情）。相手の不安を想像して伝えることが自分の強みだと知った（学び）。</td></tr>
+                  <tr><td>27歳</td><td>+50</td><td>異動後に後輩の育成を任され、面談メモを作りながら伴走した（出来事）。相手の成長を近くで見られて温かい気持ちになった（感情）。成果だけでなく、人が前向きに動き出す過程を支える仕事にやりがいを感じると分かった（学び）。</td></tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+          <div id="sample-reflections" class="sample-reflections">
+            <section id="sample-ref-common" class="sample-panel">
+              <h3>共通点</h3>
+              <p>上がる時は、誰かと協力しながら自分の工夫が役に立ったと感じる場面が多い。下がる時は、一人で抱え込み、失敗を自分だけの責任だと思い込む時に気持ちが落ちやすい。</p>
+            </section>
+            <section id="sample-ref-values" class="sample-panel">
+              <h3>価値観</h3>
+              <p>信頼されること、相手に分かりやすく伝えること、人の成長を支えることを大切にしている。成果の大きさだけでなく、相手が安心して前に進める関わりに価値を感じている。</p>
+            </section>
+            <section id="sample-ref-future" class="sample-panel">
+              <h3>これから活かしたいこと</h3>
+              <p>今後は、説明力と伴走力を活かせる教育・サポートの役割に挑戦したい。抱え込みそうな時は早めに相談し、周りと役割を分けながら長く力を出せる働き方を作りたい。</p>
+            </section>
+          </div>
+        </section>
       </div>
     </section>
 
     <section id="event-screen" class="screen">
+      <div class="top-return">
+        <button id="event-top-btn" type="button" class="ghost">← トップへ戻る</button>
+      </div>
       <div class="card wizard-card">
         <div class="progress-head">
           <span id="event-title">1件目の出来事</span>
@@ -651,6 +790,9 @@
     </section>
 
     <section id="review-screen" class="screen">
+      <div class="top-return">
+        <button id="review-top-btn" type="button" class="ghost">← トップへ戻る</button>
+      </div>
       <div class="card wizard-card review-card">
         <div class="review-chart-panel" aria-label="振り返り用ライフラインチャート">
           <h3>あなたのライフラインチャート</h3>
@@ -658,7 +800,6 @@
         </div>
         <div class="progress-head">
           <span id="review-step">振り返り 1/3</span>
-          <span>スキップ可</span>
         </div>
         <div class="progress-track" aria-hidden="true">
           <div id="review-progress" class="progress-fill"></div>
@@ -672,13 +813,15 @@
         </div>
         <div class="actions">
           <button id="review-back-btn" type="button" class="secondary">← 戻る</button>
-          <button id="review-skip-btn" type="button" class="ghost">スキップ</button>
           <button id="review-next-btn" type="button">次へ</button>
         </div>
       </div>
     </section>
 
     <section id="complete-screen" class="screen">
+      <div class="top-return complete">
+        <button id="complete-top-btn" type="button" class="ghost">← トップへ戻る</button>
+      </div>
       <p class="complete-message">おつかれさまでした🌸 あなたのライフラインチャートが完成しました</p>
       <div class="sheet-wrap">
         <article id="sheet" class="sheet" aria-label="完成したライフラインチャートシート">
@@ -733,6 +876,8 @@
       "use strict";
 
       const STORAGE_KEY = "lifelineChartSheet:v1";
+      localStorage.removeItem(STORAGE_KEY);
+
       const today = () => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -770,9 +915,6 @@
 
       const $ = (id) => document.getElementById(id);
       const els = {
-        resumeBanner: $("resume-banner"),
-        resumeBtn: $("resume-btn"),
-        newBtn: $("new-btn"),
         screens: {
           start: $("start-screen"),
           event: $("event-screen"),
@@ -802,7 +944,6 @@
         reviewLabel: $("review-label"),
         reviewText: $("review-text"),
         reviewBack: $("review-back-btn"),
-        reviewSkip: $("review-skip-btn"),
         reviewNext: $("review-next-btn"),
         sheet: $("sheet"),
         sheetName: $("sheet-name"),
@@ -812,16 +953,17 @@
         sheetRefs: [$("sheet-ref-0"), $("sheet-ref-1"), $("sheet-ref-2")],
         pdf: $("pdf-btn"),
         addEvent: $("add-event-btn"),
-        reset: $("reset-btn")
+        reset: $("reset-btn"),
+        topButtons: [$("event-top-btn"), $("review-top-btn"), $("complete-top-btn")]
       };
 
       function save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
 
       function loadSaved() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = sessionStorage.getItem(STORAGE_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
           if (!parsed || !Array.isArray(parsed.events)) return null;
@@ -859,9 +1001,13 @@
         state.reviewIndex = 0;
         state.reflections = ["", "", ""];
         state.screen = "start";
-        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
         hydrateStart();
         showScreen("start");
+      }
+
+      function confirmReturnToTop() {
+        if (confirm("トップに戻ると入力内容がリセットされます。よろしいですか？")) resetState();
       }
 
       function showScreen(name) {
@@ -963,7 +1109,12 @@
         els.reviewText.value = state.reflections[state.reviewIndex] || "";
         els.reviewBack.textContent = state.reviewIndex === 0 ? "← 出来事へ戻る" : "← 戻る";
         els.reviewNext.textContent = state.reviewIndex === 2 ? "完成画面へ" : "次へ";
+        updateReviewControls();
         drawReviewChart();
+      }
+
+      function updateReviewControls() {
+        els.reviewNext.disabled = els.reviewText.value.trim() === "";
       }
 
       function sortedEvents() {
@@ -1363,11 +1514,12 @@
           hydrateReview();
         }
       });
-      els.reviewSkip.addEventListener("click", () => {
-        els.reviewText.value = "";
-        els.reviewNext.click();
-      });
+      els.reviewText.addEventListener("input", updateReviewControls);
       els.reviewNext.addEventListener("click", () => {
+        if (els.reviewText.value.trim() === "") {
+          updateReviewControls();
+          return;
+        }
         commitReview();
         if (state.reviewIndex < 2) {
           state.reviewIndex += 1;
@@ -1387,22 +1539,15 @@
         showScreen("event");
       });
       els.reset.addEventListener("click", () => {
-        if (confirm("入力内容をすべて削除して最初からやり直しますか？")) resetState();
+        confirmReturnToTop();
       });
-      els.resumeBtn.addEventListener("click", () => {
-        els.resumeBanner.classList.remove("show");
-        hydrateStart();
-        showScreen(state.screen || "start");
-      });
-      els.newBtn.addEventListener("click", () => {
-        els.resumeBanner.classList.remove("show");
-        resetState();
-      });
+      els.topButtons.forEach((button) => button.addEventListener("click", confirmReturnToTop));
 
       const saved = loadSaved();
-      if (saved && (saved.name || saved.events.length || saved.reflections.some(Boolean))) {
+      if (saved && (saved.name || saved.events.length || saved.reflections.some(Boolean) || saved.screen !== "start")) {
         applySaved(saved);
-        els.resumeBanner.classList.add("show");
+        hydrateStart();
+        showScreen(state.screen || "start");
       } else {
         hydrateStart();
         save();
