@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js" defer></script>
   <style>
     :root {
       --bg: #FDF9F6;
@@ -482,7 +482,7 @@
     }
 
     .sheet {
-      width: 1123px;
+      width: min(1123px, 100%);
       min-height: 794px;
       margin: 0 auto;
       padding: 28px;
@@ -520,8 +520,8 @@
 
     .sheet-main {
       display: grid;
-      grid-template-columns: 62% 1fr;
-      gap: 18px;
+      grid-template-columns: 1fr;
+      gap: 20px;
       align-items: start;
     }
 
@@ -543,8 +543,9 @@
     }
 
     .chart-large {
+      display: block;
       width: 100%;
-      height: 430px;
+      height: 450px;
       touch-action: none;
       user-select: none;
     }
@@ -553,15 +554,17 @@
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
-      font-size: 12px;
+      font-size: 15px;
+      line-height: 1.7;
     }
 
     .memo-table th,
     .memo-table td {
       border: 1px solid var(--line);
-      padding: 6px;
+      padding: 8px;
       vertical-align: top;
-      word-break: break-word;
+      overflow-wrap: anywhere;
+      word-break: normal;
     }
 
     .memo-table th {
@@ -570,9 +573,9 @@
       text-align: left;
     }
 
-    .memo-table th:nth-child(1), .memo-table td:nth-child(1) { width: 34px; text-align: center; }
-    .memo-table th:nth-child(2), .memo-table td:nth-child(2) { width: 48px; }
-    .memo-table th:nth-child(3), .memo-table td:nth-child(3) { width: 52px; }
+    .memo-table th:nth-child(1), .memo-table td:nth-child(1) { width: 48px; text-align: center; }
+    .memo-table th:nth-child(2), .memo-table td:nth-child(2) { width: 70px; }
+    .memo-table th:nth-child(3), .memo-table td:nth-child(3) { width: 70px; }
 
     .editable-cell {
       min-height: 22px;
@@ -623,11 +626,26 @@
       .review-chart { height: 170px; }
       .review-guide { margin-bottom: 10px; font-size: 14px; }
       .review-card textarea { min-height: 104px; }
-      .sheet { transform-origin: top left; }
+      .sheet {
+        padding: 18px;
+        transform-origin: top left;
+      }
+      .sheet-header {
+        display: grid;
+        gap: 12px;
+      }
+      .chart-large { height: 330px; }
+      .memo-table { font-size: 12px; }
+      .memo-table th,
+      .memo-table td { padding: 6px; }
+      .memo-table th:nth-child(1), .memo-table td:nth-child(1) { width: 38px; }
+      .memo-table th:nth-child(2), .memo-table td:nth-child(2) { width: 54px; }
+      .memo-table th:nth-child(3), .memo-table td:nth-child(3) { width: 54px; }
+      .sheet-reflections { grid-template-columns: 1fr; }
     }
 
     @media print {
-      @page { size: A4 landscape; margin: 8mm; }
+      @page { size: A4 portrait; margin: 12mm; }
       body {
         padding: 0;
         background: #fff;
@@ -650,6 +668,44 @@
         box-shadow: none;
         border: 0;
         padding: 0;
+      }
+      .sheet-header,
+      .chart-panel,
+      .memo-panel,
+      .reflection-panel,
+      .memo-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .sheet-main {
+        display: block;
+      }
+      .chart-panel {
+        margin-bottom: 6mm;
+      }
+      .chart-large {
+        height: 120mm;
+      }
+      .memo-panel {
+        margin-bottom: 6mm;
+      }
+      .memo-table {
+        font-size: 11.5pt;
+      }
+      .memo-table thead {
+        display: table-header-group;
+      }
+      .memo-table th,
+      .memo-table td {
+        padding: 5pt;
+      }
+      .sheet-reflections {
+        grid-template-columns: 1fr;
+        gap: 5mm;
+        margin-top: 0;
+      }
+      .reflection-text {
+        min-height: 24mm;
       }
     }
   </style>
@@ -1310,9 +1366,11 @@
         }
 
         const coords = points.map((p) => ({ ...p, x: scale.x(p.age), y: scale.y(p.score) }));
+        const labels = layoutAgeLabels(coords, { width, height, pad, pointRadius, labelOffset });
         drawArea(svg, coords, height - pad.bottom);
         drawPolyline(svg, coords, true);
         coords.forEach((p) => {
+          const labelPosition = labels.get(p.originalIndex);
           const group = svgEl("g", interactive ? { role: "button", tabindex: "0", "aria-label": `${p.age}歳 充実度${p.score}` } : { "aria-label": `${p.age}歳 充実度${p.score}` });
           const circle = svgEl("circle", {
             cx: p.x,
@@ -1324,8 +1382,8 @@
             cursor: interactive ? "grab" : "default"
           });
           const ageLabel = svgEl("text", {
-            x: p.x,
-            y: p.y - labelOffset,
+            x: labelPosition.x,
+            y: labelPosition.y,
             "text-anchor": "middle",
             fill: "#4A3F3C",
             "font-size": 12,
@@ -1348,6 +1406,92 @@
           }
           svg.appendChild(group);
         });
+      }
+
+      function layoutAgeLabels(points, options) {
+        const { width, height, pad, pointRadius, labelOffset } = options;
+        const labelHeight = 14;
+        const chartTop = pad.top + 2;
+        const chartBottom = height - pad.bottom - 2;
+        const placed = [];
+        const result = new Map();
+
+        points
+          .slice()
+          .sort((a, b) => a.x - b.x)
+          .forEach((point, index) => {
+            const text = `${point.age}歳`;
+            const labelWidth = Math.max(28, text.length * 10);
+            const x = clamp(point.x, labelWidth / 2 + 2, width - labelWidth / 2 - 2);
+            const pointBox = {
+              left: point.x - pointRadius - 2,
+              right: point.x + pointRadius + 2,
+              top: point.y - pointRadius - 2,
+              bottom: point.y + pointRadius + 2
+            };
+            const candidates = labelCandidates(point, index, {
+              chartTop,
+              chartBottom,
+              labelHeight,
+              labelOffset,
+              pointRadius
+            });
+            let selected = candidates[0];
+            let selectedBox = makeLabelBox(x, selected, labelWidth, labelHeight);
+            let lowestOverlapScore = Number.POSITIVE_INFINITY;
+
+            for (const candidate of candidates) {
+              const box = makeLabelBox(x, candidate, labelWidth, labelHeight);
+              const overlapScore = placed.reduce((score, placedBox) => score + labelOverlapScore(box, placedBox), 0)
+                + labelOverlapScore(box, pointBox) * 4;
+              if (overlapScore === 0) {
+                selected = candidate;
+                selectedBox = box;
+                break;
+              }
+              if (overlapScore < lowestOverlapScore) {
+                lowestOverlapScore = overlapScore;
+                selected = candidate;
+                selectedBox = box;
+              }
+            }
+
+            placed.push(selectedBox);
+            result.set(point.originalIndex, { x, y: selected });
+          });
+
+        return result;
+      }
+
+      function labelCandidates(point, index, options) {
+        const { chartTop, chartBottom, labelHeight, labelOffset, pointRadius } = options;
+        const above = point.y - pointRadius - labelOffset;
+        const below = point.y + pointRadius + labelOffset + labelHeight - 2;
+        const nearFirst = index % 2 === 0 ? [above, below] : [below, above];
+        const lanes = [
+          ...nearFirst,
+          above - labelHeight - 4,
+          below + labelHeight + 4,
+          above - (labelHeight + 4) * 2,
+          below + (labelHeight + 4) * 2
+        ];
+        return lanes.map((y) => clamp(y, chartTop + labelHeight, chartBottom));
+      }
+
+      function makeLabelBox(centerX, baselineY, width, height) {
+        return {
+          left: centerX - width / 2 - 2,
+          right: centerX + width / 2 + 2,
+          top: baselineY - height,
+          bottom: baselineY + 2
+        };
+      }
+
+      function labelOverlapScore(a, b) {
+        const xOverlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const yOverlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (xOverlap <= 0 || yOverlap <= 0) return 0;
+        return xOverlap * yOverlap;
       }
 
       function startDrag(event, originalIndex, scale) {
@@ -1418,9 +1562,7 @@
       async function downloadPdf() {
         syncSheetEdits();
         save();
-        const html2canvasReady = typeof window.html2canvas === "function";
-        const jsPdfReady = window.jspdf && window.jspdf.jsPDF;
-        if (!html2canvasReady || !jsPdfReady) {
+        if (!window.PDFLib || !window.fontkit) {
           window.print();
           return;
         }
@@ -1428,27 +1570,356 @@
         const originalText = els.pdf.textContent;
         els.pdf.textContent = "PDF作成中...";
         try {
-          const canvas = await window.html2canvas(els.sheet, {
-            scale: 2,
-            backgroundColor: "#FFFFFF",
-            useCORS: true
-          });
-          const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-          const pageWidth = 297;
-          const pageHeight = 210;
-          const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
-          const imgWidth = canvas.width * ratio;
-          const imgHeight = canvas.height * ratio;
-          const x = (pageWidth - imgWidth) / 2;
-          const y = (pageHeight - imgHeight) / 2;
-          pdf.addImage(canvas.toDataURL("image/png"), "PNG", x, y, imgWidth, imgHeight);
-          pdf.save(`ライフラインチャート_${safeFileName(state.name || "未入力")}_${state.date || today()}.pdf`);
+          const pdfBytes = await createVectorPdf();
+          const blob = new Blob([pdfBytes], { type: "application/pdf" });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = `ライフラインチャート_${safeFileName(state.name || "未入力")}_${state.date || today()}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         } catch {
           window.print();
         } finally {
           els.pdf.disabled = false;
           els.pdf.textContent = originalText;
         }
+      }
+
+      async function createVectorPdf() {
+        const { PDFDocument, rgb } = window.PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        pdfDoc.registerFontkit(window.fontkit);
+        const fontBytes = await fetch("fonts/ipaexg.ttf").then((response) => {
+          if (!response.ok) throw new Error("font load failed");
+          return response.arrayBuffer();
+        });
+        const glyphFont = window.fontkit.create(new Uint8Array(fontBytes));
+        const font = await pdfDoc.embedFont(fontBytes, { subset: true });
+        const pageSize = { width: 595.28, height: 841.89 };
+        const margin = mmToPt(12);
+        const contentWidth = pageSize.width - margin * 2;
+        const bottom = margin;
+        const colors = {
+          ink: rgb(0.290, 0.247, 0.235),
+          muted: rgb(0.494, 0.443, 0.427),
+          coral: rgb(0.878, 0.522, 0.451),
+          coralDark: rgb(0.788, 0.435, 0.369),
+          coralSoft: rgb(0.984, 0.910, 0.886),
+          coralPale: rgb(1, 0.960, 0.945),
+          line: rgb(0.941, 0.871, 0.847),
+          lineStrong: rgb(0.898, 0.788, 0.753),
+          white: rgb(1, 1, 1)
+        };
+        const doc = {
+          pdfDoc,
+          font,
+          glyphFont,
+          colors,
+          pageSize,
+          margin,
+          contentWidth,
+          bottom,
+          page: pdfDoc.addPage([pageSize.width, pageSize.height]),
+          y: pageSize.height - margin
+        };
+
+        drawPdfHeader(doc);
+        await drawPdfChart(doc);
+        drawMemoTable(doc);
+        drawReflections(doc);
+        return pdfDoc.save();
+      }
+
+      function drawPdfHeader(doc) {
+        const { page, font, colors, margin, pageSize } = doc;
+        page.drawText(pdfText("ライフラインチャートシート", doc), {
+          x: margin,
+          y: doc.y - 20,
+          size: 20,
+          font,
+          color: colors.ink
+        });
+        page.drawLine({
+          start: { x: margin, y: doc.y - 29 },
+          end: { x: margin + 168, y: doc.y - 29 },
+          thickness: 3,
+          color: colors.coral
+        });
+        const meta = `氏名  ${state.name || "未入力"}    日付  ${state.date || today()}`;
+        page.drawText(pdfText(meta, doc), {
+          x: margin,
+          y: doc.y - 48,
+          size: 11,
+          font,
+          color: colors.muted
+        });
+        page.drawText(pdfText("ライフラインチャート", doc), {
+          x: margin,
+          y: doc.y - 82,
+          size: 13,
+          font,
+          color: colors.coralDark
+        });
+        doc.y = pageSize.height - margin - 95;
+      }
+
+      async function drawPdfChart(doc) {
+        const pngBytes = await svgToPngBytes(els.largeChart, 3);
+        const image = await doc.pdfDoc.embedPng(pngBytes);
+        const chartWidth = doc.contentWidth;
+        const chartHeight = chartWidth * 430 / 650;
+        ensureSpace(doc, chartHeight + 22);
+        drawPanel(doc, doc.margin, doc.y - chartHeight, chartWidth, chartHeight);
+        doc.page.drawImage(image, {
+          x: doc.margin + 4,
+          y: doc.y - chartHeight + 4,
+          width: chartWidth - 8,
+          height: chartHeight - 8
+        });
+        doc.y -= chartHeight + 18;
+      }
+
+      function drawMemoTable(doc) {
+        ensureSpace(doc, 54);
+        drawSectionTitle(doc, "山・谷メモ");
+        const columns = [
+          { label: "No.", width: 34, align: "center" },
+          { label: "年齢", width: 48, align: "center" },
+          { label: "数値", width: 48, align: "center" },
+          { label: "出来事・感情・学び", width: doc.contentWidth - 130, align: "left" }
+        ];
+        const headerHeight = 24;
+        const rows = sortedEvents().map((event, index) => [
+          `${index + 1}`,
+          `${event.age}`,
+          event.score > 0 ? `+${event.score}` : `${event.score}`,
+          event.text
+        ]);
+        const drawHeader = () => {
+          drawTableRow(doc, columns, columns.map((col) => col.label), doc.y, headerHeight, {
+            fill: doc.colors.coralSoft,
+            textColor: doc.colors.ink,
+            bold: true
+          });
+          doc.y -= headerHeight;
+        };
+
+        drawHeader();
+        rows.forEach((cells) => {
+          const lineSets = cells.map((cell, index) => wrapText(pdfText(cell, doc), columns[index].width - 12, doc.font, 10.5));
+          const rowHeight = Math.max(30, Math.max(...lineSets.map((lines) => lines.length)) * 10.5 * 1.6 + 12);
+          if (doc.y - rowHeight < doc.bottom) {
+            addPdfPage(doc);
+            drawSectionTitle(doc, "山・谷メモ");
+            drawHeader();
+          }
+          drawTableRow(doc, columns, lineSets, doc.y, rowHeight, {
+            fill: doc.colors.white,
+            textColor: doc.colors.ink
+          });
+          doc.y -= rowHeight;
+        });
+        doc.y -= 16;
+      }
+
+      function drawReflections(doc) {
+        const titles = ["共通点", "価値観", "これから活かしたいこと"];
+        titles.forEach((title, index) => {
+          const text = pdfText(state.reflections[index] || "", doc);
+          const titleSize = 13;
+          const bodySize = 10.5;
+          const lineHeight = bodySize * 1.6;
+          const padding = 11;
+          const lines = wrapText(text || " ", doc.contentWidth - padding * 2, doc.font, bodySize);
+          const height = Math.max(88, 29 + lines.length * lineHeight + padding);
+          ensureSpace(doc, height + 12);
+          const topY = doc.y;
+          drawPanel(doc, doc.margin, topY - height, doc.contentWidth, height);
+          doc.page.drawRectangle({
+            x: doc.margin,
+            y: topY - 26,
+            width: doc.contentWidth,
+            height: 26,
+            color: doc.colors.coralPale,
+            borderColor: doc.colors.line,
+            borderWidth: 1
+          });
+          doc.page.drawText(pdfText(title, doc), {
+            x: doc.margin + padding,
+            y: topY - 18,
+            size: titleSize,
+            font: doc.font,
+            color: doc.colors.coralDark
+          });
+          drawWrappedText(doc, lines, doc.margin + padding, topY - 43, bodySize, lineHeight, doc.colors.ink);
+          doc.y -= height + 12;
+        });
+      }
+
+      function drawSectionTitle(doc, title) {
+        doc.page.drawText(pdfText(title, doc), {
+          x: doc.margin,
+          y: doc.y - 14,
+          size: 13,
+          font: doc.font,
+          color: doc.colors.coralDark
+        });
+        doc.y -= 24;
+      }
+
+      function drawTableRow(doc, columns, cells, topY, height, options) {
+        let x = doc.margin;
+        doc.page.drawRectangle({
+          x,
+          y: topY - height,
+          width: doc.contentWidth,
+          height,
+          color: options.fill,
+          borderColor: doc.colors.line,
+          borderWidth: 1
+        });
+        columns.forEach((column, index) => {
+          doc.page.drawLine({
+            start: { x, y: topY },
+            end: { x, y: topY - height },
+            thickness: 1,
+            color: doc.colors.line
+          });
+          const rawLines = Array.isArray(cells[index]) ? cells[index] : [pdfText(cells[index], doc)];
+          const size = 10.5;
+          const lineHeight = size * 1.6;
+          const blockHeight = rawLines.length * lineHeight;
+          let textY = topY - Math.max(10, (height - blockHeight) / 2 + size);
+          rawLines.forEach((line) => {
+            const textWidth = doc.font.widthOfTextAtSize(line, size);
+            const textX = column.align === "center" ? x + (column.width - textWidth) / 2 : x + 6;
+            doc.page.drawText(line, {
+              x: textX,
+              y: textY,
+              size,
+              font: doc.font,
+              color: options.textColor
+            });
+            textY -= lineHeight;
+          });
+          x += column.width;
+        });
+        doc.page.drawLine({
+          start: { x, y: topY },
+          end: { x, y: topY - height },
+          thickness: 1,
+          color: doc.colors.line
+        });
+      }
+
+      function drawWrappedText(doc, lines, x, y, size, lineHeight, color) {
+        lines.forEach((line) => {
+          doc.page.drawText(line, { x, y, size, font: doc.font, color });
+          y -= lineHeight;
+        });
+      }
+
+      function drawPanel(doc, x, y, width, height) {
+        doc.page.drawRectangle({
+          x,
+          y,
+          width,
+          height,
+          borderColor: doc.colors.line,
+          borderWidth: 1,
+          color: doc.colors.white
+        });
+      }
+
+      function ensureSpace(doc, height) {
+        if (doc.y - height >= doc.bottom) return;
+        addPdfPage(doc);
+      }
+
+      function addPdfPage(doc) {
+        doc.page = doc.pdfDoc.addPage([doc.pageSize.width, doc.pageSize.height]);
+        doc.y = doc.pageSize.height - doc.margin;
+      }
+
+      function wrapText(text, maxWidth, font, size) {
+        const lines = [];
+        String(text).split(/\r?\n/).forEach((paragraph) => {
+          let line = "";
+          Array.from(paragraph || " ").forEach((char) => {
+            const next = line + char;
+            if (line && font.widthOfTextAtSize(next, size) > maxWidth) {
+              lines.push(line);
+              line = char;
+            } else {
+              line = next;
+            }
+          });
+          lines.push(line);
+        });
+        return lines;
+      }
+
+      function pdfText(value, doc) {
+        return Array.from(String(value ?? "")).map((char) => {
+          if (char === "\n" || char === "\r") return char;
+          if (char === "\t") return "  ";
+          const codePoint = char.codePointAt(0);
+          if (codePoint === 0xfe0e || codePoint === 0xfe0f) return "";
+          try {
+            return doc.glyphFont.hasGlyphForCodePoint(codePoint) ? char : "〓";
+          } catch {
+            return "〓";
+          }
+        }).join("");
+      }
+
+      async function svgToPngBytes(svg, scale) {
+        const clone = svg.cloneNode(true);
+        clone.setAttribute("xmlns", svgNS);
+        clone.setAttribute("width", "650");
+        clone.setAttribute("height", "430");
+        const serialized = new XMLSerializer().serializeToString(clone)
+          .replaceAll("var(--coral)", "#E08573")
+          .replaceAll("var(--blue)", "#8FA7C4")
+          .replaceAll("var(--ink)", "#4A3F3C")
+          .replaceAll("var(--muted)", "#7E716D");
+        const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        try {
+          const image = await loadImage(url);
+          const canvas = document.createElement("canvas");
+          canvas.width = 650 * scale;
+          canvas.height = 430 * scale;
+          const context = canvas.getContext("2d");
+          context.fillStyle = "#FFFFFF";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          return dataUrlToUint8Array(canvas.toDataURL("image/png"));
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      function loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = url;
+        });
+      }
+
+      function dataUrlToUint8Array(dataUrl) {
+        const binary = atob(dataUrl.split(",")[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      function mmToPt(mm) {
+        return mm * 72 / 25.4;
       }
 
       function safeFileName(value) {
